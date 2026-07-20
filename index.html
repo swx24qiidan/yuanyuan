@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>小树单词成长记 🌱</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 开始界面 -->
+  <div class="start-screen" id="startScreen">
+    <div class="start-card">
+      <div class="start-icon">🌱</div>
+      <h1 class="start-title">小树单词成长记</h1>
+      <p class="start-desc">每答对一题，你的小树就长大一点！<br>答错了也没关系，我们一起再来~</p>
+      <div class="start-input-group">
+        <label for="nickname">你的名字：</label>
+        <input type="text" id="nickname" placeholder="输入你的名字吧~" maxlength="10">
+      </div>
+      <button class="btn-start" id="btnStart">开始学习 ✨</button>
+      <div class="start-trees">
+        <span class="mini-tree">🌿</span>
+        <span class="mini-tree">🌳</span>
+        <span class="mini-tree">🌸</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主游戏界面 -->
+  <div class="game-screen" id="gameScreen" style="display:none;">
+    <header class="game-header">
+      <div class="header-left">
+        <span class="header-icon">🌳</span>
+        <h1>小树单词成长记</h1>
+      </div>
+      <div class="header-right">
+        <span class="player-name" id="playerNameDisplay"></span>
+        <button class="btn-icon" id="btnHistory" title="查看记录">📊</button>
+        <button class="btn-icon" id="btnReset" title="重新开始">🔄</button>
+      </div>
+    </header>
+
+    <div class="game-body">
+      <!-- 小树区域 -->
+      <div class="tree-section">
+        <div class="tree-container">
+          <canvas id="treeCanvas" width="300" height="280"></canvas>
+        </div>
+        <div class="tree-info">
+          <div class="growth-bar-container">
+            <div class="growth-bar" id="growthBar"></div>
+            <span class="growth-label" id="growthLabel">Lv.0 小种子</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分数区 -->
+      <div class="stats-section">
+        <div class="stat-item">
+          <span class="stat-value" id="scoreDisplay">0</span>
+          <span class="stat-label">总得分</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="streakDisplay">0</span>
+          <span class="stat-label">连对🔥</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value" id="accuracyDisplay">0%</span>
+          <span class="stat-label">正确率</span>
+        </div>
+      </div>
+
+      <!-- 题目区 -->
+      <div class="question-section">
+        <div class="question-card" id="questionCard">
+          <div class="question-type" id="questionType">选出正确的中文意思</div>
+          <div class="question-word" id="questionWord">beautiful</div>
+          <div class="question-phonetic" id="questionPhonetic">/ˈbjuːtɪfəl/</div>
+          <button class="btn-speak" id="btnSpeak" title="听发音">🔊</button>
+        </div>
+        <div class="options-grid" id="optionsGrid">
+          <button class="btn-option" data-index="0">选项A</button>
+          <button class="btn-option" data-index="1">选项B</button>
+          <button class="btn-option" data-index="2">选项C</button>
+          <button class="btn-option" data-index="3">选项D</button>
+        </div>
+        <div class="feedback-area" id="feedbackArea"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史记录弹窗 -->
+  <div class="modal-overlay" id="historyModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📊 我的学习记录</h2>
+        <button class="btn-close" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="history-summary">
+          <div class="summary-item">
+            <span class="summary-num" id="histTotalQuestions">0</span>
+            <span>总答题数</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-num" id="histTotalCorrect">0</span>
+            <span>答对数</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-num" id="histBestStreak">0</span>
+            <span>最高连对</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-num" id="histTreeLevel">0</span>
+            <span>小树等级</span>
+          </div>
+        </div>
+        <div class="history-list" id="historyList">
+          <p class="history-empty">还没有记录哦，快去答题吧~ 🌱</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnClearHistory">清空记录</button>
+        <button class="btn-primary" id="btnCloseModal2">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 达成弹窗 -->
+  <div class="modal-overlay" id="milestoneModal" style="display:none;">
+    <div class="modal-card milestone-card">
+      <div class="milestone-icon" id="milestoneIcon">🎉</div>
+      <h2 id="milestoneTitle">太棒了！</h2>
+      <p id="milestoneMsg">你的小树又长大啦！</p>
+      <button class="btn-primary" id="btnMilestoneClose">继续加油 💪</button>
+    </div>
+  </div>
+
+  <canvas id="particleCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
