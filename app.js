@@ -349,17 +349,28 @@ function spawnEffect(el, emoji, count) {
 // ==================== 音效 ====================
 let audioCtx = null;
 function getAC() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      console.warn('无法创建 AudioContext:', e);
+      return null;
+    }
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(e => console.warn('AudioContext resume 失败:', e));
+  }
   return audioCtx;
 }
 function beep(freq, dur, type = 'sine') {
   try {
     const ctx = getAC();
+    if (!ctx || ctx.state === 'closed') return;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = type; o.frequency.value = freq;
-    g.gain.value = 0.06; g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
     o.connect(g); g.connect(ctx.destination);
     o.start(ctx.currentTime); o.stop(ctx.currentTime + dur);
   } catch (e) { /* ignore */ }
@@ -370,16 +381,58 @@ function soundLevelUp() { beep(523, 0.1); setTimeout(() => beep(659, 0.1), 80); 
 function soundClick() { beep(800, 0.04); }
 
 // ==================== TTS 语音朗读 ====================
-function speakWord(word) {
+let cachedVoices = [];
+let voiceReady = false;
+
+function loadVoices() {
   if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(word);
-    u.lang = 'en-US'; u.rate = 0.8; u.pitch = 1;
-    const voices = window.speechSynthesis.getVoices();
-    const ev = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
-    if (ev) u.voice = ev;
-    window.speechSynthesis.speak(u);
+    cachedVoices = window.speechSynthesis.getVoices();
+    if (cachedVoices.length > 0) voiceReady = true;
   }
+}
+
+function speakWord(word) {
+  if (!('speechSynthesis' in window)) {
+    console.warn('浏览器不支持 speechSynthesis');
+    return;
+  }
+  // 确保语音包已加载
+  if (!voiceReady) {
+    cachedVoices = window.speechSynthesis.getVoices();
+    if (cachedVoices.length > 0) voiceReady = true;
+  }
+
+  window.speechSynthesis.cancel();
+  // 稍微等待 cancel 生效
+  const doSpeak = () => {
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-US';
+    u.rate = 0.75;
+    u.pitch = 1;
+    u.volume = 1;
+
+    // 优先美式英语，其次英语，最后默认
+    const ev = cachedVoices.find(v => v.lang === 'en-US' && v.localService)
+           || cachedVoices.find(v => v.lang.startsWith('en-US'))
+           || cachedVoices.find(v => v.lang.startsWith('en'))
+           || cachedVoices[0];
+    if (ev) u.voice = ev;
+
+    // 错误回调
+    u.onerror = (e) => {
+      console.warn('TTS 播放错误:', e.error);
+      // 如果语音包未就绪，重试一次
+      if (!voiceReady) {
+        loadVoices();
+        voiceReady = true;
+      }
+    };
+
+    window.speechSynthesis.speak(u);
+  };
+
+  // 小延迟确保 cancel 完成
+  setTimeout(doSpeak, 50);
 }
 
 // ==================== 语音识别（跟读） ====================
@@ -1190,6 +1243,8 @@ function switchMode(mode) {
 
 // ==================== 事件绑定 ====================
 dom.btnStart.addEventListener('click', () => {
+  // 解锁音频上下文（浏览器要求用户手势后才能播放音频）
+  getAC();
   const name = dom.nickname.value.trim() || '同学';
   gameState.playerName = name;
   const hadSave = loadGame();
@@ -1307,8 +1362,19 @@ window.addEventListener('resize', () => {
 window.addEventListener('beforeunload', () => { addHistoryRecord(); saveGame(); });
 
 if ('speechSynthesis' in window) {
-  window.speechSynthesis.getVoices();
-  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = () => {
+    loadVoices();
+  };
+  // 定时轮询确保加载（部分浏览器不触发 voiceschanged）
+  if (!voiceReady) {
+    const checkInterval = setInterval(() => {
+      if (!voiceReady) loadVoices();
+      if (voiceReady) clearInterval(checkInterval);
+    }, 200);
+    // 5 秒后停止轮询
+    setTimeout(() => clearInterval(checkInterval), 5000);
+  }
 }
 
 // ==================== 初始化 ====================
@@ -1316,6 +1382,20 @@ function init() {
   resizePCanvas();
   displayTreeLevel = 0;
   drawTree(0);
+
+  // 第一次用户交互时解锁音频
+  const unlockAudio = () => {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    // 同时初始化语音合成（部分浏览器需要用户手势才能首次speak）
+    if ('speechSynthesis' in window && cachedVoices.length === 0) {
+      loadVoices();
+    }
+  };
+  document.addEventListener('click', unlockAudio, { once: false });
+  document.addEventListener('keydown', unlockAudio, { once: false });
+
   const raw = localStorage.getItem(SK);
   if (raw) {
     try {
