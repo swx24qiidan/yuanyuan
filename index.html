@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小树单词成长记 🌱</title>
+  <title>小树单词成长记 🌳</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- 开始界面 -->
   <div class="start-screen" id="startScreen">
     <div class="start-card">
-      <div class="start-icon">🌱</div>
+      <div class="start-icon">🌳</div>
       <h1 class="start-title">小树单词成长记</h1>
-      <p class="start-desc">每答对一题，你的小树就长大一点！<br>答错了也没关系，我们一起再来~</p>
+      <p class="start-desc">外研版六·七年级单词库<br>答题让小树长大，还能跟读练发音~</p>
       <div class="start-input-group">
         <label for="nickname">你的名字：</label>
         <input type="text" id="nickname" placeholder="输入你的名字吧~" maxlength="10">
@@ -28,6 +28,7 @@
 
   <!-- 主游戏界面 -->
   <div class="game-screen" id="gameScreen" style="display:none;">
+    <!-- 头部 -->
     <header class="game-header">
       <div class="header-left">
         <span class="header-icon">🌳</span>
@@ -40,11 +41,24 @@
       </div>
     </header>
 
+    <!-- 模式切换 + 难度筛选 -->
+    <div class="control-bar">
+      <div class="mode-switch">
+        <button class="mode-btn active" data-mode="choice">📝 单词选择</button>
+        <button class="mode-btn" data-mode="speak">🎤 跟读练习</button>
+      </div>
+      <div class="filter-group">
+        <button class="filter-btn active" data-level="all">全部</button>
+        <button class="filter-btn" data-level="6">六年级</button>
+        <button class="filter-btn" data-level="7">七年级</button>
+      </div>
+    </div>
+
     <div class="game-body">
       <!-- 小树区域 -->
       <div class="tree-section">
         <div class="tree-container">
-          <canvas id="treeCanvas" width="300" height="280"></canvas>
+          <canvas id="treeCanvas" width="320" height="300"></canvas>
         </div>
         <div class="tree-info">
           <div class="growth-bar-container">
@@ -70,21 +84,51 @@
         </div>
       </div>
 
-      <!-- 题目区 -->
-      <div class="question-section">
-        <div class="question-card" id="questionCard">
-          <div class="question-type" id="questionType">选出正确的中文意思</div>
-          <div class="question-word" id="questionWord">beautiful</div>
-          <div class="question-phonetic" id="questionPhonetic">/ˈbjuːtɪfəl/</div>
+      <!-- ===== 选择题模式区域 ===== -->
+      <div class="question-section" id="choiceSection">
+        <div class="question-card">
+          <div class="question-type" id="questionType">选出正确的中文意思 ✏️</div>
+          <div class="question-word" id="questionWord">hello</div>
+          <div class="question-phonetic" id="questionPhonetic">/həˈləʊ/</div>
           <button class="btn-speak" id="btnSpeak" title="听发音">🔊</button>
         </div>
         <div class="options-grid" id="optionsGrid">
-          <button class="btn-option" data-index="0">选项A</button>
-          <button class="btn-option" data-index="1">选项B</button>
-          <button class="btn-option" data-index="2">选项C</button>
-          <button class="btn-option" data-index="3">选项D</button>
+          <button class="btn-option" data-index="0">你好</button>
+          <button class="btn-option" data-index="1">再见</button>
+          <button class="btn-option" data-index="2">谢谢</button>
+          <button class="btn-option" data-index="3">对不起</button>
         </div>
         <div class="feedback-area" id="feedbackArea"></div>
+      </div>
+
+      <!-- ===== 跟读练习模式区域 ===== -->
+      <div class="question-section" id="speakSection" style="display:none;">
+        <div class="speak-card">
+          <div class="speak-word-display">
+            <div class="speak-word-label">请大声朗读这个单词 📢</div>
+            <div class="speak-word" id="speakWord">hello</div>
+            <div class="speak-phonetic" id="speakPhonetic">/həˈləʊ/</div>
+            <div class="speak-chinese" id="speakChinese">你好</div>
+          </div>
+
+          <div class="speak-actions">
+            <button class="btn-listen" id="btnListen" title="听示范发音">🔊 听示范</button>
+            <button class="btn-mic" id="btnMic" title="点击开始朗读">
+              <span class="mic-icon">🎤</span>
+              <span>点我开始读</span>
+            </button>
+          </div>
+
+          <div class="speak-feedback">
+            <div class="speak-status" id="speakStatus">点击麦克风开始朗读吧 🎤</div>
+            <div class="speak-result-row">
+              <span class="speak-result" id="speakResult"></span>
+              <span class="speak-score-disp" id="speakScoreDisp"></span>
+              <span class="speak-stars" id="speakStars"></span>
+            </div>
+            <button class="btn-next-speak" id="btnNextSpeak" style="display:none;">下一词 ➡️</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -98,22 +142,10 @@
       </div>
       <div class="modal-body">
         <div class="history-summary">
-          <div class="summary-item">
-            <span class="summary-num" id="histTotalQuestions">0</span>
-            <span>总答题数</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-num" id="histTotalCorrect">0</span>
-            <span>答对数</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-num" id="histBestStreak">0</span>
-            <span>最高连对</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-num" id="histTreeLevel">0</span>
-            <span>小树等级</span>
-          </div>
+          <div class="summary-item"><span class="summary-num" id="histTotalQuestions">0</span><span>总答题数</span></div>
+          <div class="summary-item"><span class="summary-num" id="histTotalCorrect">0</span><span>答对数</span></div>
+          <div class="summary-item"><span class="summary-num" id="histBestStreak">0</span><span>最高连对</span></div>
+          <div class="summary-item"><span class="summary-num" id="histTreeLevel">0</span><span>小树等级</span></div>
         </div>
         <div class="history-list" id="historyList">
           <p class="history-empty">还没有记录哦，快去答题吧~ 🌱</p>
@@ -126,7 +158,7 @@
     </div>
   </div>
 
-  <!-- 达成弹窗 -->
+  <!-- 里程碑弹窗 -->
   <div class="modal-overlay" id="milestoneModal" style="display:none;">
     <div class="modal-card milestone-card">
       <div class="milestone-icon" id="milestoneIcon">🎉</div>
